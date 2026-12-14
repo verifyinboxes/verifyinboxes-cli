@@ -294,10 +294,10 @@ func (a *App) cmdListResolve() *cobra.Command {
 	var emails []string
 	cmd := &cobra.Command{
 		Use:   "resolve <id>",
-		Short: "Settle a finished job's catch_all and risky addresses with test emails",
+		Short: "Resolve a finished job's catch_all and risky addresses with Deep verification",
 		Long: `Send a finished list's (or check's) catch_all and risky addresses, all of them or those given with --email,
-to be settled by test emails. The resolution is a job of its own: wait for it with "verifyinboxes list wait".
-It needs test emails turned on for the organisation.`,
+to be resolved by Deep verification. The resolution is a job of its own: wait for it with "verifyinboxes list wait".
+It needs Deep verification turned on for the organisation.`,
 		Example: `  verifyinboxes list resolve 019a...
   verifyinboxes list resolve 019a... --email ann@example.com`,
 		Args: exactArgs("id"),

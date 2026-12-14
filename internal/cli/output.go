@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -125,7 +126,8 @@ func yesNo(b bool) string {
 	return "no"
 }
 
-// printResults prints checked addresses: a table, or one Result per line with --json.
+// printResults prints checked addresses: a table, or one Result per line with --json. The table has the last column
+// MAILBOX LIKELY EXISTS only when some address has it: "yes" there, blank for the others (not known, never "no").
 func (a *App) printResults(results []verifyinboxes.Result) error {
 	if a.jsonOut {
 		for _, r := range results {
@@ -135,15 +137,28 @@ func (a *App) printResults(results []verifyinboxes.Result) error {
 		}
 		return nil
 	}
+	head := []string{"EMAIL", "VERDICT", "SAFE TO SEND", "REASON"}
+	likely := slices.ContainsFunc(results, func(r verifyinboxes.Result) bool { return r.MailboxLikelyExists })
+	if likely {
+		head = append(head, "MAILBOX LIKELY EXISTS")
+	}
 	rows := make([][]string, 0, len(results))
 	for _, r := range results {
 		reason := r.Reason
 		if r.DidYouMean != "" {
 			reason += " (did you mean " + r.DidYouMean + "?)"
 		}
-		rows = append(rows, []string{r.Email, string(r.Verdict), yesNo(r.SafeToSend), reason})
+		row := []string{r.Email, string(r.Verdict), yesNo(r.SafeToSend), reason}
+		if likely {
+			cell := ""
+			if r.MailboxLikelyExists {
+				cell = "yes"
+			}
+			row = append(row, cell)
+		}
+		rows = append(rows, row)
 	}
-	table(a.Out, []string{"EMAIL", "VERDICT", "SAFE TO SEND", "REASON"}, rows, map[int]func(string) string{1: a.paint})
+	table(a.Out, head, rows, map[int]func(string) string{1: a.paint})
 	return nil
 }
 

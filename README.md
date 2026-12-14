@@ -122,6 +122,7 @@ Each address costs 1 credit when its verdict is `valid`, `invalid`, `catch_all` 
 | `VERDICT` (`verdict`) | `valid`, `invalid`, `catch_all`, `risky` or `unknown`. More may be added: act on `safe_to_send`. |
 | `SAFE TO SEND` (`safe_to_send`) | Whether to send to it: `valid`, or a `catch_all` whose score reaches your organisation's threshold. |
 | `REASON` (`reason`) | Why: `mailbox_exists`, `mailbox_not_found`, `no_mail_server`, `accept_all`, `syntax`, `typo` (with `did_you_mean`), ... |
+| `MAILBOX LIKELY EXISTS` (`mailbox_likely_exists`) | `yes` (`true`) on some `catch_all` results: although the domain accepts mail for any address, this mailbox likely exists. Blank, or no field, means not known. It changes nothing else: the verdict, the score and safe-to-send are the same with it or without it. The column comes last, and only when some address has it. |
 
 `--json` adds the rest: `score`, `flags`, `provider`, `catch_all_domain`, `verified_at`, `source` and `job_id`.
 
@@ -149,7 +150,7 @@ verifyinboxes list wait 019a...
 | `verifyinboxes list wait <id>` | Waits for it to finish (`--timeout`, default none). |
 | `verifyinboxes list results <id>` | Its results in row order, one JSON object per row (`row`, `email` and the result), with or without `--json`; `--only`, `--verdicts`, `--partial` (a list still running, as it stands). |
 | `verifyinboxes list download <id>` | The CSV you sent with the results appended: to standard output, or to a file with `-o` (written whole or not at all); `--only`, `--verdicts`, `--partial`. |
-| `verifyinboxes list resolve <id>` | Sends a finished job's `catch_all` and `risky` addresses (all, or those given with `--email`) to be settled by test emails, as a job of its own. |
+| `verifyinboxes list resolve <id>` | Sends a finished job's `catch_all` and `risky` addresses (all, or those given with `--email`) to be resolved by Deep verification, as a job of its own. |
 
 When `list run` is waiting and the wait runs out or you press Ctrl-C, the list carries on: `verifyinboxes list wait
 <id>` picks it up again. Once a list's upload has been sent, Ctrl-C waits for its answer, so that its id is never

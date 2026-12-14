@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/spf13/cobra v1.10.2
-	github.com/verifyinboxes/verifyinboxes-go v0.1.0
+	github.com/verifyinboxes/verifyinboxes-go v0.2.0
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/term v0.47.0
 )

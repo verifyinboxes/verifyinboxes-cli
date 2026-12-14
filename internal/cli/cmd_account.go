@@ -32,7 +32,7 @@ func (a *App) cmdAccount() *cobra.Command {
 				{"Balance", fmt.Sprintf("%d credits", account.Balance)},
 				{"Safe to send", fmt.Sprintf("valid, or catch_all with a score of %g or more", account.SafeToSendThreshold)},
 				{"Feedback counts", yesNo(account.Reviewed)},
-				{"Test emails", yesNo(account.TestEmails)},
+				{"Deep verification", yesNo(account.TestEmails)},
 			})
 			return nil
 		},

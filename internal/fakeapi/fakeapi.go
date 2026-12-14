@@ -2,8 +2,9 @@
 // sign-in endpoints (an authorization page that sends the browser straight back with a code) and an /mcp endpoint
 // that answers with the headers it was sent.
 //
-// An address's verdict is told by how it starts: bad... is invalid, catch... catch_all (not safe to send), risky...
-// risky, unknown... unknown; anything else is valid. A check of broke... is refused 402, as when the balance runs out.
+// An address's verdict is told by how it starts: bad... is invalid, catch... catch_all (not safe to send), likely...
+// catch_all with mailbox_likely_exists, risky... risky, unknown... unknown; anything else is valid. A check of broke...
+// is refused 402, as when the balance runs out.
 package fakeapi
 
 import (
@@ -545,6 +546,9 @@ func verdictOf(email string) map[string]any {
 		r["verdict"], r["safe_to_send"], r["reason"] = "invalid", false, "mailbox_not_found"
 	case strings.HasPrefix(local, "catch"):
 		r["verdict"], r["safe_to_send"], r["reason"], r["score"], r["catch_all_domain"] = "catch_all", false, "accept_all", 0.4, true
+	case strings.HasPrefix(local, "likely"):
+		r["verdict"], r["safe_to_send"], r["reason"], r["score"], r["catch_all_domain"] = "catch_all", false, "accept_all", 0.4, true
+		r["mailbox_likely_exists"] = true
 	case strings.HasPrefix(local, "risky"):
 		r["verdict"], r["safe_to_send"], r["reason"] = "risky", false, "greylisted"
 	case strings.HasPrefix(local, "unknown"):
@@ -820,13 +824,17 @@ func (s *Server) download(j *job, q url.Values) answer {
 	}
 	var b bytes.Buffer
 	w := csv.NewWriter(&b)
-	_ = w.Write(append(append([]string{}, j.header...), "verdict", "safe_to_send", "reason"))
+	_ = w.Write(append(append([]string{}, j.header...), "verdict", "safe_to_send", "reason", "mailbox_likely_exists"))
 	for i, row := range j.rows {
 		r := j.results[i]
 		if !keep(r, q) {
 			continue
 		}
-		_ = w.Write(append(append([]string{}, row...), r["verdict"].(string), fmt.Sprint(r["safe_to_send"]), r["reason"].(string)))
+		likely := ""
+		if r["mailbox_likely_exists"] == true {
+			likely = "true"
+		}
+		_ = w.Write(append(append([]string{}, row...), r["verdict"].(string), fmt.Sprint(r["safe_to_send"]), r["reason"].(string), likely))
 	}
 	w.Flush()
 	return answer{status: http.StatusOK, contentType: "text/csv", body: b.Bytes()}

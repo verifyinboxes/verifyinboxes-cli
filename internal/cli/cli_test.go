@@ -818,6 +818,49 @@ func TestVerifyManyAddressesMakeOneList(t *testing.T) {
 	}
 }
 
+func TestMailboxLikelyExists(t *testing.T) {
+	x := setup(t, fakeapi.Options{})
+	t.Setenv(envAPIKey, fakeapi.Key)
+
+	// Without it, the table is the four columns it has always been.
+	const plain = "EMAIL              VERDICT    SAFE TO SEND  REASON\n" +
+		"ann@example.com    valid      yes           mailbox_exists\n" +
+		"catch@example.com  catch_all  no            accept_all\n"
+	if r := x.expect(0, "", "verify", "ann@example.com", "catch@example.com"); r.out != plain {
+		t.Fatalf("the table without it:\n%s", r.out)
+	}
+	// With it, a last column; the others stay as they are, and blank is "not known".
+	const labelled = "EMAIL               VERDICT    SAFE TO SEND  REASON          MAILBOX LIKELY EXISTS\n" +
+		"ann@example.com     valid      yes           mailbox_exists\n" +
+		"catch@example.com   catch_all  no            accept_all\n" +
+		"likely@example.com  catch_all  no            accept_all      yes\n"
+	emails := []string{"ann@example.com", "catch@example.com", "likely@example.com"}
+	if r := x.expect(0, "", append([]string{"verify"}, emails...)...); r.out != labelled {
+		t.Fatalf("the table with it:\n%s", r.out)
+	}
+
+	// --json: true, or no field at all.
+	check := func(what string, got []map[string]any) {
+		t.Helper()
+		if len(got) != len(emails) {
+			t.Fatalf("%s: %d lines", what, len(got))
+		}
+		for i, g := range got {
+			value, has := g["mailbox_likely_exists"]
+			if want := emails[i] == "likely@example.com"; g["email"] != emails[i] || has != want || (want && value != true) {
+				t.Errorf("%s: line %d: %v", what, i, g)
+			}
+		}
+	}
+	check("verify --json", jsonLines(t, x.expect(0, "", append([]string{"verify", "--json"}, emails...)...).out))
+	csvFile := writeFile(t, "prospects.csv", "email\n"+strings.Join(emails, "\n")+"\n")
+	id := jsonLines(t, x.expect(0, "", "list", "run", csvFile, "--json").out)[0]["id"].(string)
+	check("list results", jsonLines(t, x.expect(0, "", "list", "results", id).out))
+	if r := x.expect(0, "", "list", "download", id); !strings.Contains(r.out, "likely@example.com,catch_all,false,accept_all,true\n") {
+		t.Errorf("list download: %q", r.out)
+	}
+}
+
 func TestFailOnExitCodes(t *testing.T) {
 	x := setup(t, fakeapi.Options{})
 	t.Setenv(envAPIKey, fakeapi.Key)
@@ -891,12 +934,12 @@ func TestJSONIsOneObjectPerLine(t *testing.T) {
 	}
 	// list download: the CSV on stdout, or a file.
 	r = x.expect(0, "", "list", "download", id)
-	if !strings.HasPrefix(r.out, "email,verdict,safe_to_send,reason\n") {
+	if !strings.HasPrefix(r.out, "email,verdict,safe_to_send,reason,mailbox_likely_exists\n") {
 		t.Fatalf("list download: %q", r.out)
 	}
 	out := filepath.Join(t.TempDir(), "out.csv")
 	x.expect(0, "", "list", "download", id, "-o", out, "--verdicts", "valid")
-	if data, _ := os.ReadFile(out); string(data) != "email,verdict,safe_to_send,reason\nann@example.com,valid,true,mailbox_exists\n" {
+	if data, _ := os.ReadFile(out); string(data) != "email,verdict,safe_to_send,reason,mailbox_likely_exists\nann@example.com,valid,true,mailbox_exists,\n" {
 		t.Fatalf("the file holds %q", data)
 	}
 }
